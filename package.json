@@ -1,0 +1,10 @@
+{
+  "name": "blockpay-app",
+  "version": "1.0.0",
+  "description": "BlockPay Casino with Vercel and Supabase",
+  "scripts": {
+    "start": "npx serve .",
+    "dev": "vercel dev"
+  },
+  "dependencies": {}
+}

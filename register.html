@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlockPay - Cadastro</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+<body>
+  <canvas id="particles"></canvas>
+
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon"><i class="bi bi-rocket-takeoff-fill"></i></div>
+        <h1>Criar Conta</h1>
+        <p>Cadastre-se e ganhe R$ 5,00 de bônus!</p>
+      </div>
+
+      <div id="errorMsg" style="display:none; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); border-radius:10px; padding:12px 16px; color:#fca5a5; font-size:14px; margin-bottom:18px;"></div>
+      <div id="loadingStatus" style="font-size:12px; color:var(--text-muted); text-align:center; margin-bottom:10px;">Conectando ao BlockPay...</div>
+
+      <div class="form-group">
+        <label class="form-label">Nome Completo</label>
+        <input type="text" id="name" class="form-control-glass" placeholder="João da Silva">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input type="email" id="email" class="form-control-glass" placeholder="seu@email.com">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Senha</label>
+        <input type="password" id="password" class="form-control-glass" placeholder="Mínimo 6 caracteres">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Confirmar Senha</label>
+        <input type="password" id="confirmPassword" class="form-control-glass" placeholder="Repita sua senha">
+      </div>
+
+      <button class="btn-primary-glass" id="registerBtn" onclick="handleRegister()" disabled>
+        Criar Conta Grátis
+      </button>
+
+      <div class="divider"></div>
+
+      <p style="text-align:center; font-size:14px; color:var(--text-secondary);">
+        Já tem conta?
+        <a href="index.html" style="color:var(--accent-bright); font-weight:600; text-decoration:none;">Fazer login</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Injeta Supabase v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/particles.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      await DB.init();
+      document.getElementById('loadingStatus').style.display = 'none';
+      document.getElementById('registerBtn').disabled = false;
+      
+      if (Session.get()) window.location.href = 'dashboard.html';
+    });
+
+    async function handleRegister() {
+      if (!DB.isReady) return showError('Banco de dados indisponível');
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      const btn = document.getElementById('registerBtn');
+      const errDiv = document.getElementById('errorMsg');
+
+      errDiv.style.display = 'none';
+
+      if (!name || !email || !password || !confirm) return showError('Preencha todos os campos');
+      if (name.length < 3) return showError('Nome deve ter pelo menos 3 caracteres');
+      if (!email.includes('@')) return showError('E-mail inválido');
+      if (password.length < 6) return showError('Senha deve ter mínimo 6 caracteres');
+      if (password !== confirm) return showError('As senhas não coincidem');
+
+      btn.textContent = 'Criando conta...';
+      btn.disabled = true;
+
+      const result = await DB.createUser({ name, email, password });
+      
+      if (result.error) {
+        showError(result.error);
+        btn.textContent = 'Criar Conta Grátis';
+        btn.disabled = false;
+        return;
+      }
+
+      // Bônus de boas vindas
+      await DB.updateBalance(result.user.id, 5.00);
+      await DB.addTransaction({
+        user_id: result.user.id,
+        type: 'bonus',
+        amount: 5.00,
+        description: 'Bônus de boas-vindas 🎁',
+        status: 'completed'
+      });
+
+      Session.set(result.user);
+      showToast('Conta criada! R$ 5,00 de bônus adicionados! 🎉', 'success');
+
+      setTimeout(() => {
+        window.location.href = 'dashboard.html';
+      }, 1000);
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> ' + msg;
+      el.style.display = 'block';
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      
+      let icon = '<i class="bi bi-info-circle-fill"></i>';
+      if (type === 'success') icon = '<i class="bi bi-check-circle-fill"></i>';
+      if (type === 'error') icon = '<i class="bi bi-x-circle-fill"></i>';
+
+      t.innerHTML = `<span>${icon}</span> ${msg}`;
+      c.appendChild(t);
+      setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
+  </script>
+</body>
+</html>

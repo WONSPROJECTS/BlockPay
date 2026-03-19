@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlockPay - Admin</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+<body>
+  <canvas id="particles"></canvas>
+
+  <div class="app-wrapper">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon"><i class="bi bi-shield-lock-fill"></i></div>
+        <span>Admin Panel</span>
+      </div>
+
+      <div class="nav-section-label">Visão Geral</div>
+      <a class="nav-item active" onclick="showSection('overview', this)">
+        <span class="nav-icon"><i class="bi bi-graph-up"></i></span> Dashboard
+      </a>
+      <a class="nav-item" onclick="showSection('users', this)">
+        <span class="nav-icon"><i class="bi bi-people-fill"></i></span> Usuários
+      </a>
+      <a class="nav-item" onclick="showSection('transactions', this)">
+        <span class="nav-icon"><i class="bi bi-receipt"></i></span> Transações
+      </a>
+
+      <div class="nav-section-label">Configurações</div>
+      <a class="nav-item" onclick="showSection('game', this)">
+        <span class="nav-icon"><i class="bi bi-joystick"></i></span> Jogo & Odds
+      </a>
+      <a class="nav-item" onclick="showSection('pagbank', this)">
+        <span class="nav-icon"><i class="bi bi-key-fill"></i></span> API PagBank
+      </a>
+
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="user-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706);"><i class="bi bi-star-fill text-white" style="font-size:14px;"></i></div>
+          <div class="user-info-mini">
+            <div class="name">Administrador</div>
+            <div class="balance" style="color:var(--gold);">Super Admin</div>
+          </div>
+        </div>
+        <button class="btn-secondary-glass" style="width:100%;font-size:13px;margin-bottom:6px;" onclick="goToDashboard()">
+          <i class="bi bi-person-bounding-box"></i> Ir ao App
+        </button>
+        <button class="btn-secondary-glass" style="width:100%;font-size:13px;" onclick="logout()">
+          <i class="bi bi-box-arrow-right"></i> Sair
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+
+      <!-- OVERVIEW -->
+      <section id="section-overview">
+        <div class="page-header">
+          <h1 class="page-title"><i class="bi bi-activity"></i> Painel Admin BlockPay</h1>
+          <p class="page-subtitle">Visão geral completa da plataforma</p>
+        </div>
+
+        <div class="grid-4 mb-5">
+          <div class="stat-card purple">
+            <div class="stat-icon purple"><i class="bi bi-people"></i></div>
+            <div class="stat-value" id="statUsers">0</div>
+            <div class="stat-label">Usuários Cadastrados</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon green"><i class="bi bi-wallet2"></i></div>
+            <div class="stat-value" id="statDeposits">R$0</div>
+            <div class="stat-label">Total Depositado</div>
+          </div>
+          <div class="stat-card gold">
+            <div class="stat-icon gold"><i class="bi bi-controller"></i></div>
+            <div class="stat-value" id="statGameCount">0</div>
+            <div class="stat-label">Partidas Tetris</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon red"><i class="bi bi-cash-stack"></i></div>
+            <div class="stat-value" id="statRevenue">R$0</div>
+            <div class="stat-label">Receita Líquida</div>
+          </div>
+        </div>
+
+        <!-- Chart placeholder -->
+        <div class="glass-card mb-5">
+          <div class="card-title mb-3"><i class="bi bi-sliders"></i> Configurações Atuais do Jogo</div>
+          <div id="currentGameSettings" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+            <p>Carregando...</p>
+          </div>
+        </div>
+
+        <!-- Recent users -->
+        <div class="glass-card">
+          <div class="flex-between mb-4">
+            <div class="card-title">Últimos Usuários</div>
+            <button class="btn-secondary-glass" style="font-size:12px;" onclick="showSection('users', null)">Ver todos</button>
+          </div>
+          <div id="recentUsers">Carregando...</div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section id="section-users" style="display:none;">
+        <div class="page-header">
+          <h1 class="page-title"><i class="bi bi-people-fill"></i> Gerenciar Usuários</h1>
+          <p class="page-subtitle">Todos os usuários da plataforma BlockPay</p>
+        </div>
+
+        <div class="glass-card">
+          <div style="overflow-x:auto;">
+            <table class="table-glass">
+              <thead>
+                <tr>
+                  <th>Usuário</th>
+                  <th>E-mail</th>
+                  <th>Saldo</th>
+                  <th>Jogos</th>
+                  <th>Linhas Destruídas</th>
+                  <th>Cadastro</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTIONS -->
+      <section id="section-transactions" style="display:none;">
+        <div class="page-header">
+          <h1 class="page-title"><i class="bi bi-receipt"></i> Todas as Transações</h1>
+          <p class="page-subtitle">Histórico completo da plataforma</p>
+        </div>
+
+        <div class="glass-card">
+          <div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-secondary-glass" style="font-size:12px;" onclick="filterTx('all')">Todas</button>
+            <button class="btn-secondary-glass" style="font-size:12px;" onclick="filterTx('deposit')">Depósitos</button>
+            <button class="btn-secondary-glass" style="font-size:12px;" onclick="filterTx('withdrawal')">Saques</button>
+            <button class="btn-secondary-glass" style="font-size:12px;" onclick="filterTx('game')">Jogos</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="table-glass">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Usuário</th>
+                  <th>Descrição</th>
+                  <th>Tipo</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody id="allTxTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME SETTINGS -->
+      <section id="section-game" style="display:none;">
+        <div class="page-header">
+          <h1 class="page-title"><i class="bi bi-joystick"></i> Configurações do Jogo</h1>
+          <p class="page-subtitle">Ajuste os limites do Tetris BlockPay</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass-card">
+            <div class="card-title mb-4"><i class="bi bi-currency-dollar"></i> Limites de Aposta</div>
+            <div class="admin-settings-grid">
+
+              <div class="setting-item">
+                <div>
+                  <div class="setting-label">Aposta Mínima</div>
+                  <div class="setting-desc">Valor mínimo por rodada</div>
+                </div>
+                <div class="range-wrapper">
+                  <input type="range" class="range-input" id="minBet" min="0.5" max="10" step="0.5" value="1"
+                    oninput="updateRangeDisplay('minBet', this.value, 'R$', true)">
+                  <span class="range-value" id="minBetVal">R$1</span>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <div>
+                  <div class="setting-label">Aposta Máxima</div>
+                  <div class="setting-desc">Valor máximo por rodada</div>
+                </div>
+                <div class="range-wrapper">
+                  <input type="range" class="range-input" id="maxBet" min="10" max="500" step="10" value="100"
+                    oninput="updateRangeDisplay('maxBet', this.value, 'R$', true)">
+                  <span class="range-value" id="maxBetVal">R$100</span>
+                </div>
+              </div>
+
+            </div>
+            
+            <div style="margin-top:20px; padding:16px; background:rgba(124,58,237,0.1); border:1px solid rgba(124,58,237,0.2); border-radius:12px;">
+              <div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">📌 Nota sobre Tetris:</div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.6;">
+                • O jogador ganha lucro a cada linha destruída<br>
+                • 1 linha = 0.5x, 2 linhas = 1x, 3 linhas = 2x, 4 = 5x<br>
+                • Os ganhos são fixos e baseados na aposta (Aposta × Multiplicador)<br>
+                • A banca ganha a aposta de quem perde rápido!
+              </div>
+            </div>
+
+            <button class="btn-primary-glass mt-3" onclick="saveGameSettings()" style="margin-top:20px;">
+              <i class="bi bi-save"></i> Salvar Limites
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGBANK API CONFIG -->
+      <section id="section-pagbank" style="display:none;">
+        <div class="page-header">
+          <h1 class="page-title"><i class="bi bi-bank"></i> Configuração PagBank API</h1>
+          <p class="page-subtitle">Protegido por Variáveis de Ambiente no Vercel</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass-card">
+            <div class="card-title mb-4">Credenciais Centralizadas</div>
+            
+            <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:14px 16px;margin-bottom:20px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
+              <strong style="color:var(--green);"><i class="bi bi-check-circle-fill"></i> Proteção Ativada (Serverless)</strong><br>
+              As chaves do PagBank agora são gerenciadas com segurança no backend usando Variáveis de Ambiente do Vercel (`PAGBANK_TOKEN`). Isso impede que hackers roubem seu saldo interceptando a rede.<br><br>
+              <strong class="text-white">Para alterar a chave:</strong><br>
+              Acesse seu painel da Vercel &gt; Settings &gt; Environment Variables e atualize a variável PAGBANK_TOKEN.
+            </div>
+            
+            <button class="btn-secondary-glass" disabled style="opacity:0.5; cursor:not-allowed;">
+              Configurado via Vercel
+            </button>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-title mb-4">Vantagens BlockPay API</div>
+
+            <div style="display:grid;gap:8px;">
+               <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:8px;">
+                <span class="text-green"><i class="bi bi-shield-check"></i></span>
+                <span style="font-size:13px;">Oculta Token Público</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:8px;">
+                <span class="text-green"><i class="bi bi-wifi"></i></span>
+                <span style="font-size:13px;">Bypassa Restrições de CORS do PagBank</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:8px;">
+                <span class="text-green"><i class="bi bi-lightning-charge"></i></span>
+                <span style="font-size:13px;">Rápido & Proxied pela Vercel Edge Network</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ADD BALANCE MODAL -->
+  <div class="modal-overlay" id="addBalanceModal" style="display:none;">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-header">
+        <div class="modal-title"><i class="bi bi-wallet-fill"></i> Ajustar Saldo</div>
+        <button class="modal-close" onclick="closeModal('addBalanceModal')"><i class="bi bi-x"></i></button>
+      </div>
+      <div style="margin-bottom:12px;font-size:14px;color:var(--text-secondary);" id="addBalanceUserName"></div>
+      <div class="form-group">
+        <label class="form-label">Valor (negativo para remover)</label>
+        <input type="number" id="addBalanceAmount" class="form-control-glass" placeholder="Ex: 50 ou -20" step="0.01">
+      </div>
+      <button class="btn-primary-glass" onclick="confirmAddBalance()">Confirmar</button>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/particles.js"></script>
+  <script>
+    let currentAdmin = null;
+    let selectedUserId = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await DB.init();
+      currentAdmin = await Session.getFullUser();
+      
+      if (!currentAdmin || currentAdmin.role !== 'admin') {
+        window.location.href = 'index.html';
+        return;
+      }
+      await loadOverview();
+      await loadGameSettings();
+    });
+
+    function goToDashboard() { window.location.href = 'dashboard.html'; }
+    function logout() { Session.clear(); window.location.href = 'index.html'; }
+
+    async function showSection(name, el) {
+      ['overview','users','transactions','game','pagbank'].forEach(s => {
+        document.getElementById('section-' + s).style.display = 'none';
+      });
+      document.getElementById('section-' + name).style.display = 'block';
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      if (name === 'users') await loadUsersTable();
+      if (name === 'transactions') await loadAllTransactions('all');
+      if (name === 'overview') await loadOverview();
+    }
+
+    async function loadOverview() {
+      const stats = await DB.getStats();
+      document.getElementById('statUsers').textContent = stats.totalUsers;
+      document.getElementById('statDeposits').textContent = 'R$ ' + stats.totalDeposits.toFixed(0);
+      document.getElementById('statGameCount').textContent = stats.totalGames;
+      document.getElementById('statRevenue').textContent = 'R$ ' + Math.max(0, stats.totalRevenue).toFixed(0);
+
+      const gs = await DB.getGameSettings();
+      document.getElementById('currentGameSettings').innerHTML = `
+        <div style="text-align:center;padding:16px;background:rgba(124,58,237,0.1);border-radius:12px;border:1px solid rgba(124,58,237,0.2);">
+          <div style="font-size:28px;font-weight:900;color:var(--accent-bright);font-family:'JetBrains Mono',monospace;">R$ ${gs.minBet}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Aposta Mín.</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:rgba(245,158,11,0.1);border-radius:12px;border:1px solid rgba(245,158,11,0.2);">
+          <div style="font-size:28px;font-weight:900;color:var(--gold);font-family:'JetBrains Mono',monospace;">R$ ${gs.maxBet}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Aposta Máx.</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:rgba(16,185,129,0.1);border-radius:12px;border:1px solid rgba(16,185,129,0.2);">
+          <div style="font-size:28px;font-weight:900;color:var(--green);font-family:'JetBrains Mono',monospace;">Tetris</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Modo de Jogo</div>
+        </div>
+      `;
+
+      const users = await DB.getAllUsers();
+      const recentUsers = users.filter(u => u.role !== 'admin').slice(0, 5);
+      const container = document.getElementById('recentUsers');
+      
+      if (!recentUsers.length) {
+        container.innerHTML = '<div class="empty-state"><div class="icon"><i class="bi bi-people"></i></div><p>Nenhum usuário cadastrado ainda</p></div>';
+        return;
+      }
+      container.innerHTML = `<table class="table-glass"><thead><tr><th>Nome</th><th>E-mail</th><th>Saldo</th><th>Jogos</th></tr></thead>
+        <tbody>${recentUsers.map(u => `<tr>
+          <td><div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent-bright));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">${u.avatar}</div>${u.name}</div></td>
+          <td>${u.email}</td>
+          <td class="amount-positive">R$ ${parseFloat(u.balance||0).toFixed(2).replace('.',',')}</td>
+          <td>${u.total_games_played || 0}</td>
+        </tr>`).join('')}</tbody></table>`;
+    }
+
+    async function loadUsersTable() {
+      const users = await DB.getAllUsers();
+      const tbody = document.getElementById('usersTableBody');
+      const filtered = users.filter(u => u.role !== 'admin');
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon"><i class="bi bi-people"></i></div><p>Sem usuários</p></div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => {
+        const games = u.total_games_played || 0;
+        const wins = u.total_games_won || 0;
+        return `<tr>
+          <td><div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent-bright));border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;">${u.avatar}</div>
+            <div>${u.name}</div>
+          </div></td>
+          <td style="color:var(--text-muted)">${u.email}</td>
+          <td class="amount-positive text-mono">R$ ${parseFloat(u.balance||0).toFixed(2).replace('.',',')}</td>
+          <td>${games}</td>
+          <td>${wins}</td>
+          <td style="font-size:12px;color:var(--text-muted)">${new Date(u.created_at).toLocaleDateString('pt-BR')}</td>
+          <td>
+            <button onclick="openAddBalance('${u.id}', '${u.name}')" style="background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);border-radius:6px;color:var(--green);font-size:11px;padding:4px 10px;cursor:pointer;font-family:'Outfit',sans-serif;">
+              <i class="bi bi-plus-circle"></i> Saldo
+            </button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function openAddBalance(userId, userName) {
+      selectedUserId = userId;
+      document.getElementById('addBalanceUserName').textContent = `Usuário: ${userName}`;
+      document.getElementById('addBalanceAmount').value = '';
+      document.getElementById('addBalanceModal').style.display = 'flex';
+    }
+
+    async function confirmAddBalance() {
+      const amount = parseFloat(document.getElementById('addBalanceAmount').value);
+      if (isNaN(amount) || amount === 0) { showToast('Informe um valor válido', 'error'); return; }
+
+      const user = await DB.findUserById(selectedUserId);
+      if (amount < 0 && Math.abs(amount) > user.balance) {
+        showToast('Saldo insuficiente para remover', 'error'); return;
+      }
+
+      await DB.updateBalance(selectedUserId, amount);
+      await DB.addTransaction({
+        user_id: selectedUserId,
+        type: amount > 0 ? 'bonus' : 'adjustment',
+        amount: amount,
+        description: `Ajuste manual pelo admin: ${amount > 0 ? '+' : ''}R$ ${amount.toFixed(2)}`,
+        status: 'completed'
+      });
+
+      closeModal('addBalanceModal');
+      showToast(`Saldo ajustado: ${amount > 0 ? '+' : ''}R$ ${amount.toFixed(2)}`, 'success');
+      await loadUsersTable();
+    }
+
+    let currentFilter = 'all';
+
+    async function filterTx(type) {
+      currentFilter = type;
+      await loadAllTransactions(type);
+    }
+
+    async function loadAllTransactions(type) {
+      const allTxs = await DB.getAllTransactions();
+      const users = await DB.getAllUsers();
+      let txs = allTxs;
+      if (type !== 'all') txs = txs.filter(t => t.type === type);
+
+      const tbody = document.getElementById('allTxTableBody');
+      const typeLabels = { deposit: '<i class="bi bi-credit-card"></i>', withdrawal: '<i class="bi bi-cash"></i>', game: '<i class="bi bi-joystick"></i>', bonus: '<i class="bi bi-gift"></i>', adjustment: '<i class="bi bi-pencil"></i>' };
+
+      if (!txs.length) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon"><i class="bi bi-inbox"></i></div><p>Sem transações</p></div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = txs.map(tx => {
+        const user = users.find(u => u.id === tx.user_id) || users.find(u => u.id === tx.userId);
+        return `<tr>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">${tx.id.split('_')[1] || tx.id}</td>
+          <td>${user ? user.name : 'Desconhecido'}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${tx.description || '-'}</td>
+          <td><span class="badge badge-info">${typeLabels[tx.type] || ''} ${tx.type}</span></td>
+          <td class="${parseFloat(tx.amount) >= 0 ? 'amount-positive' : 'amount-negative'}">
+            ${parseFloat(tx.amount) >= 0 ? '+' : ''}R$ ${Math.abs(parseFloat(tx.amount)).toFixed(2).replace('.',',')}
+          </td>
+          <td><span class="badge ${tx.status === 'completed' ? 'badge-success' : tx.status === 'pending' ? 'badge-warning' : 'badge-danger'}">${tx.status}</span></td>
+          <td style="font-size:12px;color:var(--text-muted)">${new Date(tx.created_at || tx.createdAt).toLocaleString('pt-BR')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadGameSettings() {
+      const gs = await DB.getGameSettings();
+      document.getElementById('minBet').value = gs.minBet || gs.min_bet || 1;
+      document.getElementById('minBetVal').textContent = 'R$' + (gs.minBet || gs.min_bet || 1);
+      document.getElementById('maxBet').value = gs.maxBet || gs.max_bet || 100;
+      document.getElementById('maxBetVal').textContent = 'R$' + (gs.maxBet || gs.max_bet || 100);
+    }
+
+    function updateRangeDisplay(id, value, suffix, isMoney) {
+      const display = document.getElementById(id + 'Val');
+      const v = parseFloat(value);
+      display.textContent = isMoney ? suffix + v : v + suffix;
+    }
+
+    async function saveGameSettings() {
+      const settings = await DB.getGameSettings(); // merge
+      settings.minBet = parseFloat(document.getElementById('minBet').value);
+      settings.maxBet = parseFloat(document.getElementById('maxBet').value);
+      
+      await DB.updateGameSettings(settings);
+      showToast('✅ Limites salvos com sucesso!', 'success');
+      await loadOverview();
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    document.querySelectorAll('.modal-overlay').forEach(o => {
+      o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); });
+    });
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      let icon = '<i class="bi bi-info-circle-fill"></i>';
+      if (type === 'success') icon = '<i class="bi bi-check-circle-fill"></i>';
+      if (type === 'error') icon = '<i class="bi bi-x-circle-fill"></i>';
+      t.innerHTML = `<span>${icon}</span> ${msg}`;
+      c.appendChild(t);
+      setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 300); }, 4000);
+    }
+  </script>
+</body>
+</html>
